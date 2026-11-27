@@ -1,6 +1,6 @@
 import SwiftUI
 
-let appVersion = "iOS v3.3 (clock fix, plug signal, day theme)"
+let appVersion = "iOS v3.4 (departure line per stop in exports)"
 
 /// Horloge d'une seconde. Vit dans un @StateObject : survit aux recréations de la vue
 /// (un Timer.publish stocké dans la vue était recréé à chaque mise à jour et ne tirait jamais).

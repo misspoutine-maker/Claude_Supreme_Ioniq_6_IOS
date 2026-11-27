@@ -38,6 +38,7 @@ private struct SummaryRow {
     var legHours: Double, cumHours: Double, stopType: String
     var socArrival: Double?, socDeparture: Double?, energyKwh: Double?, cost: Double?
     var avgKw: Double? = nil, maxKw: Double? = nil
+    var isDeparture = false
 }
 
 extension TripManager {
@@ -54,8 +55,16 @@ extension TripManager {
             cumHours += legHours
             rows.append(SummaryRow(place: s.endName ?? s.type.label, city: s.endAddress ?? "", legKm: legKm, cumKm: s.startKm,
                                    time: fmtTime(s.startTime), legHours: legHours, cumHours: cumHours, stopType: s.type.label,
-                                   socArrival: s.startSoc, socDeparture: s.endSoc, energyKwh: s.energyKwh, cost: s.cost,
-                                   avgKw: s.avgChargeKw, maxKw: s.maxChargeKw))
+                                   socArrival: s.startSoc, socDeparture: s.endTime == nil ? s.endSoc : nil,
+                                   energyKwh: s.energyKwh, cost: s.cost, avgKw: s.avgChargeKw, maxKw: s.maxChargeKw))
+            // Ligne de départ de l'arrêt : heure de départ et durée de l'arrêt.
+            if let end = s.endTime {
+                let stopHours = Double(max(end - s.startTime, 0)) / 3_600_000.0
+                rows.append(SummaryRow(place: s.endName ?? s.type.label, city: s.endAddress ?? "", legKm: 0, cumKm: 0,
+                                       time: fmtTime(end), legHours: 0, cumHours: 0,
+                                       stopType: "Departure (stop \(hoursToHms(stopHours)))",
+                                       socArrival: nil, socDeparture: s.endSoc, energyKwh: nil, cost: nil, isDeparture: true))
+            }
             prevKm = s.endKm
             prevTime = s.endTime ?? s.startTime
         }
@@ -96,11 +105,11 @@ extension TripManager {
                     rows.append([
                         i == 0 ? (t == 0 ? day : "Trip \(t + 1)") : "",
                         r.place, r.city,
-                        i == 0 ? "" : String(format: "%.0f km", r.legKm),
-                        i == 0 ? "" : String(format: "%.0f km", r.cumKm),
+                        (i == 0 || r.isDeparture) ? "" : String(format: "%.0f km", r.legKm),
+                        (i == 0 || r.isDeparture) ? "" : String(format: "%.0f km", r.cumKm),
                         r.time,
-                        i == 0 ? "" : hoursToHms(r.legHours),
-                        i == 0 ? "" : hoursToHms(r.cumHours),
+                        (i == 0 || r.isDeparture) ? "" : hoursToHms(r.legHours),
+                        (i == 0 || r.isDeparture) ? "" : hoursToHms(r.cumHours),
                         r.stopType, pct(r.socArrival), pct(r.socDeparture), f1(r.energyKwh), f0(r.maxKw), f0(r.avgKw),
                         usd(r.cost),
                         i == summary.count - 1 ? f1(trip.avgConsumptionWhKm.map { $0 / 10.0 }) : ""
