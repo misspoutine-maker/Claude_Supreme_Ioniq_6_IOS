@@ -1,6 +1,6 @@
 import SwiftUI
 
-let appVersion = "iOS v3.5 (AFDC stations)"
+let appVersion = "iOS v3.6 (Stations tab)"
 
 /// Horloge d'une seconde. Vit dans un @StateObject : survit aux recréations de la vue
 /// (un Timer.publish stocké dans la vue était recréé à chaque mise à jour et ne tirait jamais).
@@ -36,7 +36,7 @@ struct RootView: View {
     @State private var stationSuggestions: [ChargeStation] = []
     @State private var shareItem: ShareItem?
 
-    private let items: [(String, String)] = [("Live", "🚗"), ("Today", "📅"), ("History", "🕘"), ("More", "☰")]
+    private let items: [(String, String)] = [("Live", "🚗"), ("Today", "📅"), ("History", "🕘"), ("Stations", "🗺"), ("More", "☰")]
 
     private var detail: Stage? {
         detailStart.flatMap { s in trips.stages.first { $0.type == .trip && $0.startTime == s } }
@@ -139,7 +139,7 @@ struct RootView: View {
             switch tab {
             case 0:
                 LiveView(now: ticker.now, landscape: landscape, availH: size.height - 16, availW: size.width,
-                         onSettings: { tab = 3 }, onExit: exitApp, onStartEnd: startEnd, onStage: onStage)
+                         onSettings: { tab = 4 }, onExit: exitApp, onStartEnd: startEnd, onStage: onStage)
             case 1:
                 TodayView(now: ticker.now, tripKm: gps.totalDistanceKm, consumption: consumption,
                           chargeLive: (obd.chargeAvgKw.map { String(format: "avg %.1f kW", $0) } ?? "avg --")
@@ -149,6 +149,8 @@ struct RootView: View {
             case 2:
                 HistoryView(onOpen: { detailStart = $0.startTime }, onMenu: { actionsTrip = $0 },
                             onEdit: { sheet = .edit($0) }, onDelete: { deleteSession = $0 })
+            case 3:
+                StationsView()
             default:
                 MoreView(onExit: exitApp, onExportCsv: { share(csv: true, only: nil) }, onExportPdf: { share(csv: false, only: nil) })
             }
